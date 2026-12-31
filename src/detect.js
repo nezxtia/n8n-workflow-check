@@ -35,15 +35,18 @@ function looksSecret(value, kind) {
 /** Splits off {{ expressions }} and ${templates}: only the literal text around them can leak. */
 function literalSegments(value) {
   const segments = [];
+  const templates = [{ open: '{{', close: '}}', at: -1 }, { open: '${', close: '}', at: -1 }];
   let from = value.startsWith('=') ? 1 : 0;
   while (from < value.length) {
-    const opens = [['{{', '}}'], ['${', '}']]
-      .map(([open, close]) => [value.indexOf(open, from), close])
-      .filter(([at]) => at !== -1)
-      .sort((a, b) => a[0] - b[0]);
-    const [at, close] = opens[0] ?? [value.length, ''];
+    // Search again only once a hit is behind, or a long text is read in full for every template.
+    for (const template of templates) {
+      if (template.at >= from) continue;
+      const found = value.indexOf(template.open, from);
+      template.at = found === -1 ? value.length : found;
+    }
+    const { at, close } = templates[0].at <= templates[1].at ? templates[0] : templates[1];
     if (at > from) segments.push([from, at]);
-    const end = close ? value.indexOf(close, at) : -1;
+    const end = value.indexOf(close, at);
     if (end === -1) break;
     from = end + close.length;
   }

@@ -163,7 +163,7 @@ test('classifies field names', () => {
 
 test('stays fast on hostile input', () => {
   const pieces = [
-    'a', '1', ' ', '\n', '=', '{{', '${', 'http://', 'a@', 'a.', '%40', '+1', '+1 ', '612 ', 'ES91', 'ES91 ',
+    'a', '1', ' ', '\n', '=', '{{', '${', '${a}', '{{a}}', '{{a}}${', 'http://', 'a@', 'a.', '%40', '+1', '+1 ', '612 ', 'ES91', 'ES91 ',
     'eyJ', 'eyJaaaaaaaaaa.', 'sk-', 'SG.', 'pwd="', "pwd='a", 'pwd=\\"', 'token:', 'token = ', '?token=', 'a://b:',
     '-----BEGIN PRIVATE KEY-----', '-----BEGIN ', 'Bearer ', '123456780:', '<', 'A_', 'your-',
   ];
