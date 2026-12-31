@@ -64,8 +64,10 @@ examples/leaky-workflow.json
                                    at nodes[1]
   warning  credential-ref          "Notify the team": Credential name and id from your instance.
                                    at nodes[3].credentials
+  warning  resource-ref            "Save lead": Id or name of a document, chat or other item in your accounts.
+                                   at nodes[4].parameters.documentId
 
-1 workflow checked: 9 errors, 7 warnings. Values are never printed.
+1 workflow checked: 9 errors, 8 warnings. Values are never printed.
 ```
 
 ## What it checks
@@ -88,6 +90,7 @@ examples/leaky-workflow.json
 | Rule | Finds |
 |---|---|
 | `credential-ref` | Credential names and ids |
+| `resource-ref` | Google Sheets document and tab ids, Telegram chat ids, and the names and links n8n caches next to whatever you pick from a list |
 | `instance-metadata` | Instance id, webhook ids, and owner or project data |
 | `static-data` | Saved execution state |
 | `webhook-no-auth` | Webhook, MCP and public chat triggers without authentication |
@@ -104,10 +107,11 @@ Expressions such as `{{ $json.token }}`, placeholders such as `YOUR_API_KEY`, an
 |---|---|
 | Secrets and personal data | Numbered placeholders, such as `REDACTED_SECRET_1` or `user1@example.com`. The same value always gets the same placeholder |
 | Pinned data, static data, credential references, instance id, owner data | Removed |
+| Document, tab and chat ids, cached names and links | Emptied |
 | Webhook ids | Replaced with neutral ones |
 
 Warnings about retries, error handling and authentication are left for you, because fixing them changes how the workflow behaves.
-Whoever imports the copy has to select their own credentials.
+Whoever imports the copy has to select their own credentials, documents and chats.
 
 ## Options
 
@@ -167,7 +171,7 @@ The only real overlap is HTTP error handling and leftover export fields. They wo
 ## En español
 
 Revisa los workflows exportados de n8n **antes** de compartirlos. Busca claves y tokens incrustados, datos
-personales (correos, teléfonos, IBAN, DNI/NIE), datos de prueba fijados, identificadores de tu instancia, nodos HTTP
+personales (correos, teléfonos, IBAN, DNI/NIE), datos de prueba fijados, identificadores de tu instancia, documentos y chats, nodos HTTP
 sin reintentos ni gestión de errores y webhooks sin autenticación. Nunca muestra el valor encontrado.
 
 ```bash

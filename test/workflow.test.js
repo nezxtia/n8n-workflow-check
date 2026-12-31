@@ -48,6 +48,65 @@ test('flags pinned data, static data, credentials and instance ids', () => {
   ]);
 });
 
+const locator = (value, extra) => ({ __rl: true, value, mode: 'list', ...extra });
+const sheets = (parameters) => ({ name: 'Save', type: 'n8n-nodes-base.googleSheets', parameters });
+const telegram = (parameters, type = 'telegram') => ({ name: 'Tell', type: `n8n-nodes-base.${type}`, parameters });
+
+test('finds and clears document ids and the names n8n caches next to them', () => {
+  const root = workflow([
+    sheets({
+      operation: 'append',
+      documentId: locator('1fakeDocumentId0001', { cachedResultName: 'Acme clients', cachedResultUrl: 'https://docs.google.com/spreadsheets/d/1fakeDocumentId0001/edit' }),
+      sheetName: locator(1234567, { cachedResultName: 'Debtors' }),
+    }),
+    { name: 'Sub', type: 'n8n-nodes-base.executeWorkflow', parameters: { workflowId: locator('w1', { cachedResultName: 'Acme billing' }) } },
+    sheets({ documentId: '1fakeDocumentId0002', sheetName: 'Sheet1' }),
+  ]);
+  const findings = scan(root);
+  assert.deepEqual(findings.map((f) => [f.rule, f.severity, f.path]), [
+    ['resource-ref', 'warning', 'nodes[0].parameters.documentId'],
+    ['resource-ref', 'warning', 'nodes[0].parameters.sheetName'],
+    ['resource-ref', 'warning', 'nodes[1].parameters.workflowId'],
+    ['resource-ref', 'warning', 'nodes[2].parameters.documentId'],
+  ]);
+  const cleaned = clean(root);
+  assert.deepEqual(cleaned.nodes.map((node) => node.parameters), [
+    { operation: 'append', documentId: locator(''), sheetName: locator('') },
+    // Only the cached name goes: the value can be a model or an operation the workflow needs.
+    { workflowId: locator('w1') },
+    { documentId: '', sheetName: 'Sheet1' },
+  ]);
+  assert.deepEqual(scan(cleaned), []);
+  assert.deepEqual(clean(root, new Set(['resource-ref'])), root);
+});
+
+test('expressions, placeholders, tab names and the first tab are not document ids', () => {
+  const root = workflow([
+    sheets({ documentId: locator('={{ $json.sheet }}', { mode: 'id' }), sheetName: locator('gid=0') }),
+    sheets({ documentId: locator('YOUR_SHEET_ID', { mode: 'id' }), sheetName: locator('Clients', { mode: 'name' }) }),
+    sheets({ documentId: locator(''), sheetName: '' }),
+  ]);
+  assert.deepEqual(scan(root), []);
+  assert.deepEqual(clean(root), root);
+});
+
+test('finds and clears Telegram chat ids', () => {
+  const root = workflow([
+    telegram({ chatId: '-1002030405', text: 'Hi' }),
+    telegram({ chatId: 2030405061 }),
+    telegram({ chatId: '=2030405061' }),
+    telegram({ additionalFields: { chatIds: '2030405061,2030405062' } }, 'telegramTrigger'),
+    telegram({ chatIds: ['@acme_clients'] }),
+  ]);
+  assert.deepEqual(rules(root), Array(5).fill('resource-ref'));
+  assert.deepEqual(clean(root).nodes.map((node) => node.parameters), [
+    { chatId: '', text: 'Hi' }, { chatId: '' }, { chatId: '' }, { additionalFields: { chatIds: '' } }, { chatIds: [''] },
+  ]);
+  const fine = workflow([telegram({ chatId: '={{ $json.message.chat.id }}' }), telegram({ chatId: 'YOUR_CHAT_ID' }), sheets({ chatId: '2030405061' }), { name: 'No parameters' }]);
+  assert.deepEqual(rules(fine), []);
+  assert.deepEqual(clean(fine), fine);
+});
+
 test('checks retries and error handling on HTTP nodes', () => {
   const bare = http({ retryOnFail: undefined, onError: undefined });
   assert.deepEqual(rules(workflow([bare])), ['http-no-retry', 'http-no-error-handling']);

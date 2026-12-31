@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { detect } from './detect.js';
+import { isPlaceholder } from './patterns.js';
 
 /** rule -> severity. Errors are leaks; warnings are metadata and robustness. */
 export const RULES = {
@@ -15,6 +16,7 @@ export const RULES = {
   'pinned-data': 'error',
   'static-data': 'warning',
   'credential-ref': 'warning',
+  'resource-ref': 'warning',
   'instance-metadata': 'warning',
   'webhook-no-auth': 'warning',
   'http-no-retry': 'warning',
@@ -46,6 +48,31 @@ const cleanWebhookId = (id) =>
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isEmpty = (v) => v === null || v === undefined || (typeof v === 'object' && Object.keys(v).length === 0);
 const isWorkflow = (v) => isObject(v) && Array.isArray(v.nodes) && isObject(v.connections);
+
+/** True for a literal id of a document, a tab or a Telegram chat. `mode` comes from n8n's resource picker. */
+function isResourceId(key, value, mode, type) {
+  const text = String(value ?? '').replace(/^=/, '');
+  if (typeof value === 'object' || text.includes('{{') || isPlaceholder(text)) return false;
+  if (key === 'documentId') return true;
+  // Tab names, and gid=0, say nothing about the document and the workflow needs them.
+  if (key === 'sheetName') return mode !== undefined && mode !== 'name' && /^(?:gid=)?[1-9]\d+$|^https?:/.test(text);
+  return /^chatIds?$/.test(key) && /^n8n-nodes-base\.telegram/.test(type);
+}
+
+/** Copies node parameters without ids or cached names of documents and chats, calling found(path) for each. */
+function withoutResources(value, type, found, path = '', key = '') {
+  if (Array.isArray(value)) return value.map((item, i) => withoutResources(item, type, found, childPath(path, i), key));
+  if (!isObject(value)) {
+    if (!isResourceId(key, value, undefined, type)) return value;
+    found(path);
+    return '';
+  }
+  const { cachedResultName, cachedResultUrl, ...rest } = value;
+  const hasId = isResourceId(key, rest.value, rest.mode, type);
+  if (hasId) rest.value = '';
+  if (hasId || cachedResultName || cachedResultUrl) found(path);
+  return Object.fromEntries(Object.entries(rest).map(([name, child]) => [name, withoutResources(child, type, found, childPath(path, name), name)]));
+}
 
 export function countWorkflows(root) {
   if (isWorkflow(root)) return 1;
@@ -171,6 +198,7 @@ function checkWorkflow(workflow, path, nested, report) {
     if (!isObject(node)) return;
     const nodePath = childPath(at('nodes'), i);
     if (!isEmpty(node.credentials)) report('credential-ref', childPath(nodePath, 'credentials'), node.name, 'Credential name and id from your instance.');
+    withoutResources(node.parameters, node.type, (at) => report('resource-ref', at, node.name, 'Id or name of a document, chat or other item in your accounts.'), childPath(nodePath, 'parameters'));
     if (node.webhookId && !CLEAN_WEBHOOK_ID.test(node.webhookId)) report('instance-metadata', childPath(nodePath, 'webhookId'), node.name, 'Webhook id from your instance.');
     // Old copies embedded in API exports never run, and disabled nodes neither.
     if (nested || node.disabled) return;
@@ -218,7 +246,7 @@ export function scan(root, ignore = new Set()) {
   return findings;
 }
 
-/** Returns a copy without secrets, personal data or instance metadata. Behaviour is not touched. */
+/** Returns a copy without secrets, personal data or instance metadata. Only the choice of account, document and chat is lost. */
 export function clean(root, ignore = new Set()) {
   const redact = createRedactor(createDetector(root, ignore));
 
@@ -237,6 +265,7 @@ export function clean(root, ignore = new Set()) {
       if (!isObject(original)) return original;
       const node = { ...original };
       if (!ignore.has('credential-ref')) delete node.credentials;
+      if (!ignore.has('resource-ref') && node.parameters) node.parameters = withoutResources(node.parameters, node.type, () => {});
       if (!ignore.has('instance-metadata') && node.webhookId && !CLEAN_WEBHOOK_ID.test(node.webhookId)) {
         node.webhookId = cleanWebhookId(String(original.webhookId));
         // By default n8n uses the same id as the public path.

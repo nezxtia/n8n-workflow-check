@@ -33,11 +33,11 @@ test('the example fails, covers every kind of problem and prints no value', () =
   const report = JSON.parse(json.stdout);
   const rules = new Set(report.files[0].findings.map((f) => f.rule));
   for (const rule of ['auth-header', 'hardcoded-secret', 'url-secret', 'webhook-url', 'email', 'phone', 'iban', 'spanish-id',
-    'pinned-data', 'static-data', 'credential-ref', 'instance-metadata', 'webhook-no-auth', 'http-no-retry', 'http-no-error-handling']) {
+    'pinned-data', 'static-data', 'credential-ref', 'resource-ref', 'instance-metadata', 'webhook-no-auth', 'http-no-retry', 'http-no-error-handling']) {
     assert.ok(rules.has(rule), rule);
   }
   const source = fs.readFileSync(example, 'utf8');
-  for (const value of ['not-a-real-token-0001', 'NotReal2024!', 'fake0000demo1111', 'marta.fake@clinic.invalid', '+1 202-555-0143', 'ES91 2100 0418 4502 0005 1332', '12345678Z', 'Clinic CRM (demo)']) {
+  for (const value of ['not-a-real-token-0001', 'NotReal2024!', 'fake0000demo1111', 'marta.fake@clinic.invalid', '+1 202-555-0143', 'ES91 2100 0418 4502 0005 1332', '12345678Z', 'Clinic CRM (demo)', 'Clinic leads (demo)', '1inventedDocumentId0001']) {
     assert.ok(source.includes(value), `${value} is no longer in the example`);
     assert.ok(!plain.stdout.includes(value) && !json.stdout.includes(value), `${value} was printed`);
   }
