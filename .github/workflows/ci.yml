@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [18, 20, 22, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Leaky workflow must fail
+        id: leaky
+        continue-on-error: true
+        uses: ./
+        with:
+          path: examples/leaky-workflow.json
+      - run: test "$OUTCOME" = failure
+        env:
+          OUTCOME: ${{ steps.leaky.outcome }}
+      - run: node bin/n8n-workflow-check.js examples --fix --out clean
+      - name: Clean copy must pass
+        uses: ./
+        with:
+          path: clean

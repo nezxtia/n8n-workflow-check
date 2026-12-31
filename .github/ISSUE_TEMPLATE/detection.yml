@@ -1,0 +1,27 @@
+name: Missed or wrong detection
+description: A secret format is not recognised, or something harmless is reported.
+labels: [detection]
+body:
+  - type: markdown
+    attributes:
+      value: Never paste a working key. Change every character after the prefix.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What went wrong?
+      options:
+        - It missed something sensitive
+        - It reported something harmless
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Invented example with the same shape
+      render: json
+    validations:
+      required: true
+  - type: input
+    id: docs
+    attributes:
+      label: Link to the provider's documentation of the format, if any

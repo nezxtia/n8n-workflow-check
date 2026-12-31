@@ -1,0 +1,20 @@
+{
+  "name": "n8n-workflow-check",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Check exported n8n workflows for leaked secrets, personal data and fragile nodes before you share them.",
+  "license": "MIT",
+  "author": "Claumy",
+  "homepage": "https://github.com/nezxtia/n8n-workflow-check#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nezxtia/n8n-workflow-check.git"
+  },
+  "bugs": "https://github.com/nezxtia/n8n-workflow-check/issues",
+  "keywords": ["n8n", "workflow", "secrets", "pii", "gdpr", "security", "cli", "github-action"],
+  "type": "module",
+  "bin": { "n8n-workflow-check": "bin/n8n-workflow-check.js" },
+  "files": ["bin", "src"],
+  "engines": { "node": ">=18.3" },
+  "scripts": { "test": "node --test" }
+}

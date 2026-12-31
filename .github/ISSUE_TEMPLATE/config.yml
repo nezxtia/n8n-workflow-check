@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: The tool printed a secret or left one in a clean copy
+    url: https://github.com/nezxtia/n8n-workflow-check/security/advisories/new
+    about: Please report it privately.

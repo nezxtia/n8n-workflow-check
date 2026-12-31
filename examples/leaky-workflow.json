@@ -1,0 +1,96 @@
+{
+  "id": "demoWorkflow0001",
+  "name": "Lead intake (invented example)",
+  "active": false,
+  "nodes": [
+    {
+      "id": "6f0c1d1e-0000-4000-9000-000000000001",
+      "name": "New lead",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "6f0c1d1e-0000-4000-9000-0000000000aa",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "6f0c1d1e-0000-4000-9000-0000000000aa",
+        "options": {}
+      }
+    },
+    {
+      "id": "6f0c1d1e-0000-4000-9000-000000000002",
+      "name": "Create contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [220, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "https://crm.clinic.invalid/v1/contacts?api_key=fake0000demo1111",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "Bearer not-a-real-token-0001" },
+            { "name": "Accept", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "email", "value": "={{ $json.body.email }}" }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6f0c1d1e-0000-4000-9000-000000000003",
+      "name": "Build invoice",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 0],
+      "parameters": {
+        "jsCode": "const password = 'NotReal2024!';\nconst iban = 'ES91 2100 0418 4502 0005 1332';\nreturn [{ json: { iban, login: ['billing', password] } }];"
+      }
+    },
+    {
+      "id": "6f0c1d1e-0000-4000-9000-000000000004",
+      "name": "Notify the team",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 0],
+      "retryOnFail": true,
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n.clinic.invalid/webhook/notify-team",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": { "id": "demoCredential01", "name": "Clinic CRM (demo)" }
+      }
+    }
+  ],
+  "connections": {
+    "New lead": { "main": [[{ "node": "Create contact", "type": "main", "index": 0 }]] },
+    "Create contact": { "main": [[{ "node": "Build invoice", "type": "main", "index": 0 }]] },
+    "Build invoice": { "main": [[{ "node": "Notify the team", "type": "main", "index": 0 }]] }
+  },
+  "pinData": {
+    "New lead": [
+      {
+        "json": {
+          "body": {
+            "name": "Marta Fake",
+            "email": "marta.fake@clinic.invalid",
+            "phone": "+1 202-555-0143",
+            "dni": "12345678Z"
+          }
+        }
+      }
+    ]
+  },
+  "settings": { "executionOrder": "v1" },
+  "staticData": { "lastLeadId": 41 },
+  "meta": { "instanceId": "0000000000000000000000000000000000000000000000000000000000demo" }
+}

@@ -1,0 +1,31 @@
+name: n8n workflow check
+description: Fail the build when exported n8n workflows contain secrets, personal data or pinned data.
+author: Claumy
+branding:
+  icon: shield
+  color: orange
+inputs:
+  path:
+    description: Files or folders to check, one per line.
+    default: .
+  fail-on:
+    description: Lowest severity that fails the build, error or warning.
+    default: error
+  ignore:
+    description: Comma-separated rules to skip.
+    default: ''
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      # Inputs go through the environment so they are never parsed as shell code.
+      env:
+        CHECK_PATH: ${{ inputs.path }}
+        CHECK_FAIL_ON: ${{ inputs.fail-on }}
+        CHECK_IGNORE: ${{ inputs.ignore }}
+      run: |
+        targets=()
+        while IFS= read -r line; do
+          if [ -n "$line" ]; then targets+=("$line"); fi
+        done <<< "$CHECK_PATH"
+        node "$GITHUB_ACTION_PATH/bin/n8n-workflow-check.js" --fail-on="$CHECK_FAIL_ON" --ignore="$CHECK_IGNORE" -- "${targets[@]}"
