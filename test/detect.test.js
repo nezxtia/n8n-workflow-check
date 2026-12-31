@@ -123,12 +123,16 @@ test('ignores placeholder emails, but not addresses that only resemble them', ()
 });
 
 test('finds phone numbers, not ids', () => {
-  for (const phone of ['+1 202-555-0143', '+34 612 34 56 70', '612 345 670', '0034612345670', '(202) 555-0143']) {
+  for (const phone of ['+1 202-555-0143', '+34 612 34 56 70', '612 345 670', '93 123 45 67', '93-123-45-67', '0034612345670', '(202) 555-0143']) {
     assert.deepEqual(found(`call ${phone} today`), [['phone', phone]]);
   }
   assert.deepEqual(rules('12025550143@s.whatsapp.net'), ['phone']);
   assert.deepEqual(rules('12025550143', { name: 'phoneNumber' }), ['phone']);
   for (const text of ['612345670', '1 612 345 670 20', '2024-10-01', '+34 600 000 000', '1712345678901', '12025550143']) {
+    assert.deepEqual(rules(text), [], text);
+  }
+  // Tables of numbers, versions, IP addresses and longer codes that contain the shape of a landline.
+  for (const text of ['12 93 123 45 67', '93 123 45 67 10', '93.118.27.65', 'v93-123-45-67', '93 123-45 67', '93-123-45-67-1']) {
     assert.deepEqual(rules(text), [], text);
   }
   assert.deepEqual(rules('102030405060708', { name: 'phoneNumberId' }), []);
@@ -163,7 +167,7 @@ test('classifies field names', () => {
 
 test('stays fast on hostile input', () => {
   const pieces = [
-    'a', '1', ' ', '\n', '=', '{{', '${', '${a}', '{{a}}', '{{a}}${', 'http://', 'a@', 'a.', '%40', '+1', '+1 ', '612 ', 'ES91', 'ES91 ',
+    'a', '1', ' ', '\n', '=', '{{', '${', '${a}', '{{a}}', '{{a}}${', '93 ', '93 123 45 ', 'http://', 'a@', 'a.', '%40', '+1', '+1 ', '612 ', 'ES91', 'ES91 ',
     'eyJ', 'eyJaaaaaaaaaa.', 'sk-', 'SG.', 'pwd="', "pwd='a", 'pwd=\\"', 'token:', 'token = ', '?token=', 'a://b:',
     '-----BEGIN PRIVATE KEY-----', '-----BEGIN ', 'Bearer ', '123456780:', '<', 'A_', 'your-',
   ];

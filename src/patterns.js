@@ -99,6 +99,8 @@ export const PHONES = [
   pattern('\\w', '0034[ .-]?[6-9](?:[ .-]?\\d){8}(?!\\d)'),
   // Spain, national format. Separators are required: nine bare digits are usually an id.
   pattern('\\w.+,-', '(?<!\\d[ ,])[6-9]\\d{2}([ -])(?:\\d{3}\\1\\d{3}|\\d{2}\\1\\d{2}\\1\\d{2})(?!\\w|[ ,.-]\\d)'),
+  // Spain, landlines with a two-digit area code: 91, 93...
+  pattern('\\w.+,-', '(?<!\\d[ ,])9[1-8]([ -])\\d{3}\\1\\d{2}\\1\\d{2}(?!\\w|[ ,.-]\\d)'),
   // North America, national format
   pattern('\\w.+,-', '(?<!\\d[ ,])(?:\\(\\d{3}\\) ?|\\d{3}-)\\d{3}-\\d{4}(?!\\w|[ ,.-]\\d)'),
   // WhatsApp links
