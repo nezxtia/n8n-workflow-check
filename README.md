@@ -158,6 +158,12 @@ has already been pushed, so check locally first and treat the action as a safety
 
 - It recognises patterns. It cannot find a person's name, a postal address or a secret in a field with
   an ordinary name. Read the clean copy before you publish it.
+- A password has no format of its own. It is only found in a field or variable whose name gives it away, not in
+  loose text such as a sticky note.
+- A phone number written as nine digits in a row looks like any other id. It is only found with a `+` or `0034` prefix,
+  in a WhatsApp link, or in a field called phone, mobile, WhatsApp or similar.
+- Among the ids of documents and chats, only those of Google Sheets and Telegram are found. For other services, such as a calendar
+  or a database, the cached name goes but the id stays.
 - Secrets inside encoded data, such as base64, are not found.
 - Form Trigger nodes are not reported for missing authentication, because forms are usually public on purpose.
 - If you already shared a file with a key in it, cleaning the file is not enough. Revoke the key.
