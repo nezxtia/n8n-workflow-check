@@ -94,7 +94,7 @@ examples/leaky-workflow.json
 | `http-no-retry` | HTTP Request nodes without Retry On Fail |
 | `http-no-error-handling` | HTTP Request nodes that stop the workflow on failure, with no error workflow set |
 
-Expressions such as `{{ $json.token }}`, placeholders such as `YOUR_API_KEY`, and `example.com` addresses are not reported.
+Expressions such as `{{ $json.token }}`, placeholders such as `YOUR_API_KEY`, and example addresses such as `user@example.com`, `hola@ejemplo.com` or `tucorreo@...` are not reported.
 
 ## Clean copies
 

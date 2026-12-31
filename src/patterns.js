@@ -72,14 +72,21 @@ export const EMAIL = pattern(
   '([A-Za-z0-9._%+-]{1,64})(?:@|%40)((?:[A-Za-z0-9-]{1,63}\\.){1,8}[A-Za-z]{2,24})(?![A-Za-z0-9])',
 );
 
-const EXAMPLE_DOMAIN =
-  /(?:^|\.)(?:example\.(?:com|org|net)|example|test|yourdomain\.com|your-domain\.com|yourcompany\.com|company\.com|domain\.com)$/i;
+const EXAMPLE_DOMAIN = new RegExp(
+  '(?:^|\\.)(?:' + [
+    'example|test|(?:example|ejemplo)\\.(?:[a-z]{2,24}|com?\\.[a-z]{2})',
+    '(?:yourdomain|your-domain|yourcompany|company|domain)\\.com',
+    'tu-?(?:dominio|empresa|negocio|web)\\.[a-z]{2,24}',
+  ].join('|') + ')$',
+  'i',
+);
+const EXAMPLE_LOCAL = /^(?:git$|your|REDACTED_|tu[._-]?(?:correo|e?-?mail)$)/i;
 const FILE_EXTENSION = /\.(?:png|jpe?g|gif|svg|webp|js|css)$/i;
 
 export const isExampleHost = (host) => EXAMPLE_DOMAIN.test(host);
 
 export function isExampleEmail(local, domain) {
-  return isExampleHost(domain) || FILE_EXTENSION.test(domain) || /^(?:git$|your|REDACTED_)/i.test(local);
+  return isExampleHost(domain) || FILE_EXTENSION.test(domain) || EXAMPLE_LOCAL.test(local);
 }
 
 /** WhatsApp ids look like emails but carry a phone number. */

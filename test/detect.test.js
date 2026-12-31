@@ -111,6 +111,17 @@ test('finds emails, not example addresses or file names', () => {
   }
 });
 
+test('ignores placeholder emails, but not addresses that only resemble them', () => {
+  for (const text of [
+    'citas@ejemplo.com', 'tu-calendario@ejemplo.com', 'hola@mail.ejemplo.es', 'user@example.es', 'user@example.co.uk',
+    'info@tudominio.com', 'hola@tu-empresa.es', 'tucorreo@gmail.com', 'tu.email@gmail.com', 'TU_CORREO@gmail.com',
+  ]) assert.deepEqual(rules(text), [], text);
+  for (const text of [
+    'ana@miejemplo.com', 'ana@ejemplo.acme.invalid', 'ana@example.acme.invalid', 'ana@counterexample.com',
+    'tucorreos@acme.invalid', 'arturo@acme.invalid',
+  ]) assert.deepEqual(rules(text), ['email'], text);
+});
+
 test('finds phone numbers, not ids', () => {
   for (const phone of ['+1 202-555-0143', '+34 612 34 56 70', '612 345 670', '0034612345670', '(202) 555-0143']) {
     assert.deepEqual(found(`call ${phone} today`), [['phone', phone]]);
